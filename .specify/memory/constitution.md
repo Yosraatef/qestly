@@ -1,23 +1,6 @@
-<!--
-Sync Impact Report (remove before committing)
-- Version change: unfilled template -> 1.0.0 (first adoption)
-- Principles added:
-  I. Money Is Integer Piastres
-  II. Every Business Rule Has a Test
-  III. Money Events Are Idempotent
-  IV. The Ledger Is Append-Only
-  V. National IDs Are Encrypted and Masked
-  VI. Each Store Sees Only Its Own Contracts
-  VII. Keep It Simple
-- Sections added: Technical Constraints; Development Workflow and Quality Gates
-- Removed sections: none
-- Source: tasks/prd-qestly-installments.md
-- Follow-up TODOs: none
--->
-
 # Qestly Constitution
 
-Qestly is a Laravel system for selling electronics on installments, built by one person.
+Qestly is a Laravel JSON API for selling electronics on installments, built by one person.
 Product behaviour is defined in `tasks/prd-qestly-installments.md`.
 
 ## Core Principles
@@ -50,9 +33,9 @@ Rationale: with no second reviewer, tests are the check on correctness.
   MUST be rejected.
 - Scheduled jobs MUST be safe to run twice. An installment MUST get at most one late fee.
 - These guarantees MUST be enforced by database unique constraints and transactions, not only by
-  application checks or disabled buttons.
+  application checks or client behaviour.
 
-Rationale: retries and double taps are normal at a counter and must not charge anyone twice.
+Rationale: retries and repeated requests are normal at a counter and must not charge anyone twice.
 
 ### IV. The Ledger Is Append-Only
 
@@ -67,7 +50,7 @@ Rationale: balances and past decisions have to be explainable later.
 ### V. National IDs Are Encrypted and Masked
 
 - National IDs MUST be encrypted at rest. Lookup and duplicate checks MUST use a keyed hash.
-- Every screen and API response MUST show only the last 4 digits.
+- Every API response MUST show only the last 4 digits.
 - National IDs MUST NOT appear in logs, error messages, URLs or committed files.
 - Only mock national IDs are used.
 
@@ -77,7 +60,7 @@ Rationale: the ID is the most sensitive value in the system.
 
 - A cashier or store API token MUST NOT be able to read or change another store's contracts,
   payments or receipts. Such a request MUST get "not found".
-- Scoping MUST be enforced on the server for every screen and endpoint, with a test for each.
+- Scoping MUST be enforced on the server for every endpoint, with a test for each.
 - Credit rules MAY use a customer's debt at all stores, but the store MUST receive only the
   result, reason codes and allowed amount, never another store's contracts or totals.
 - Risk officers and admins see all stores. A store opens a customer only by exact national ID.
@@ -97,8 +80,11 @@ Rationale: one builder and about 8 weeks. Every extra layer has to be built and 
 ## Technical Constraints
 
 - Laravel 13, PHP 8.3 or later, MySQL.
+- Backend only: a JSON API under `/api/v1`. This project MUST NOT contain web screens.
+- Every endpoint except login MUST require a Sanctum token and check the caller's role.
+- A change that breaks existing API clients MUST use a new API version.
 - Tests that depend on row locks or parallel requests MUST run against MySQL.
-- Business rules MUST live outside controllers, so the screens and the API `/api/v1` share them.
+- Business rules MUST live outside controllers, so requests, jobs and commands share them.
 - Decision rules MUST be versioned, and every decision MUST store its inputs, reason codes and
   rules version.
 - Dates for schedules and late fees use Cairo time.
@@ -107,8 +93,8 @@ Rationale: one builder and about 8 weeks. Every extra layer has to be built and 
 ## Development Workflow and Quality Gates
 
 - Work in small steps, one user story at a time, P0 before P1.
-- Before a story is done: tests pass, `vendor/bin/pint` has run, and any screen is checked in a
-  browser at tablet size.
+- Before a story is done: tests pass, `vendor/bin/pint` has run, and any new or changed endpoint
+  has a request and response example.
 - Before merging to `main`, review your own diff against the principles above.
 
 ## Governance
@@ -120,4 +106,4 @@ Rationale: one builder and about 8 weeks. Every extra layer has to be built and 
 - Amendments are made by editing this file, with a version bump and date: MAJOR for removing or
   redefining a principle, MINOR for adding a principle or section, PATCH for wording.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-30 | **Last Amended**: 2026-12-30
+**Version**: 1.1.0 | **Ratified**: 2026-12-30 | **Last Amended**: 2026-12-30
